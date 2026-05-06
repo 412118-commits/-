@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<title>Binary Search 點擊猜數字 + 煙火</title>
+<style>
+    body {
+        font-family: Arial, sans-serif;
+        text-align: center;
+        padding: 20px;
+        background: #0b0f1a;
+        color: white;
+        overflow-x: hidden;
+    }
+
+    #grid {
+        display: grid;
+        grid-template-columns: repeat(10, 1fr);
+        gap: 6px;
+        max-width: 500px;
+        margin: 20px auto;
+    }
+
+    .cell {
+        padding: 10px;
+        border: 1px solid #444;
+        border-radius: 6px;
+        background-color: #1c2333;
+        cursor: pointer;
+        transition: all 0.3s ease;
+    }
+
+    .cell:hover {
+        background-color: #2f4cff;
+    }
+
+    .inactive {
+        opacity: 0.2;
+        background-color: #555;
+        cursor: not-allowed;
+    }
+
+    .active {
+        background-color: #3a6cff;
+        font-weight: bold;
+    }
+
+    #message {
+        margin-top: 15px;
+        font-size: 20px;
+        font-weight: bold;
+    }
+
+    button {
+        margin-top: 10px;
+        padding: 8px 12px;
+        font-size: 16px;
+        cursor: pointer;
+    }
+
+    canvas {
+        position: fixed;
+        top: 0;
+        left: 0;
+        pointer-events: none;
+    }
+</style>
+</head>
+<body>
+
+<h1>二分搜尋猜數字 🎯</h1>
+<p>點擊數字來猜（1～100）</p>
+
+<div id="message"></div>
+<button onclick="resetGame()">重新開始</button>
+
+<div id="grid"></div>
+
+<canvas id="fireworks"></canvas>
+
+<script>
+let target, low, high, attempts, gameOver;
+const grid = document.getElementById("grid");
+const message = document.getElementById("message");
+
+// 建立數字
+for (let i = 1; i <= 100; i++) {
+    const div = document.createElement("div");
+    div.className = "cell";
+    div.id = "num-" + i;
+    div.textContent = i;
+    div.onclick = () => handleClick(i);
+    grid.appendChild(div);
+}
+
+function resetGame() {
+    target = Math.floor(Math.random() * 100) + 1;
+    low = 1;
+    high = 100;
+    attempts = 0;
+    gameOver = false;
+    message.textContent = "開始猜吧！";
+    updateVisualization();
+}
+
+function updateVisualization() {
+    for (let i = 1; i <= 100; i++) {
+        const cell = document.getElementById("num-" + i);
+        if (i < low || i > high) {
+            cell.classList.add("inactive");
+            cell.classList.remove("active");
+        } else {
+            cell.classList.remove("inactive");
+            cell.classList.add("active");
+        }
+    }
+}
+
+function handleClick(num) {
+    if (gameOver) return;
+    if (num < low || num > high) return;
+
+    attempts++;
+
+    if (num === target) {
+        message.textContent = `🎉 Bingo! 共猜了 ${attempts} 次！`;
+        low = high = num;
+        gameOver = true;
+        updateVisualization();
+        launchFireworks(); // ✅ 答對才觸發
+        return;
+    }
+
+    if (num < target) {
+        message.textContent = `${num} 太小了 ↑`;
+        low = num + 1;
+    } else {
+        message.textContent = `${num} 太大了 ↓`;
+        high = num - 1;
+    }
+
+    updateVisualization();
+}
+
+/* ===== 煙火效果 ===== */
+const canvas = document.getElementById("fireworks");
+const ctx = canvas.getContext("2d");
+let particles = [];
+let animating = false;
+
+function resizeCanvas() {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+}
+window.addEventListener("resize", resizeCanvas);
+resizeCanvas();
+
+function createFirework(x, y) {
+    for (let i = 0; i < 80; i++) {
+        particles.push({
+            x: x,
+            y: y,
+            angle: Math.random() * Math.PI * 2,
+            speed: Math.random() * 5 + 2,
+            life: 80
+        });
+    }
+}
+
+function launchFireworks() {
+    // 多次爆炸
+    for (let i = 0; i < 5; i++) {
+        setTimeout(() => {
+            createFirework(
+                Math.random() * canvas.width,
+                Math.random() * canvas.height * 0.5
+            );
+            startAnimation();
+        }, i * 300);
+    }
+}
+
+function startAnimation() {
+    if (!animating) {
+        animating = true;
+        requestAnimationFrame(animate);
+    }
+}
+
+function animate() {
+    ctx.fillStyle = "rgba(0,0,0,0.2)";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    particles.forEach((p, index) => {
+        p.x += Math.cos(p.angle) * p.speed;
+        p.y += Math.sin(p.angle) * p.speed;
+        p.life--;
+
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 2, 0, Math.PI * 2);
+        ctx.fillStyle = `hsl(${Math.random()*360},100%,60%)`;
+        ctx.fill();
+
+        if (p.life <= 0) {
+            particles.splice(index, 1);
+        }
+    });
+
+    if (particles.length > 0) {
+        requestAnimationFrame(animate);
+    } else {
+        animating = false;
+    }
+}
+
+// 初始化
+resetGame();
+</script>
+
+</body>
+</html>
